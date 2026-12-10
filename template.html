@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>进诊室先说什么</title>
+<style>
+:root{
+  --ink:#1d2b28;
+  --muted:#566963;
+  --paper:#f4f7f4;
+  --card:#ffffff;
+  --soft:#eaf2ee;
+  --accent:#1f685e;
+  --accent-deep:#154b44;
+  --line:#cddbd4;
+  --warn:#9e4e1c;
+  --warn-bg:#fdf4eb;
+  --warn-line:#ecc9a6;
+  --ok:#1e6b47;
+  --ok-bg:#ebf7f0;
+  --danger:#a32929;
+  --danger-bg:#fdf0f0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;overflow-x:hidden}
+main{max-width:920px;margin:0 auto;padding:24px 18px 44px}
+header{margin-bottom:18px}
+.kicker{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--accent-deep);font-size:12px;font-weight:700;letter-spacing:.03em}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.15;margin:10px 0 8px;color:var(--accent-deep);letter-spacing:-.01em}
+.lead{margin:0;font-size:16px;color:#30423d}
+.notice{margin-top:12px;padding:10px 14px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.notice strong{color:var(--ink)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 4px 16px rgba(21,75,68,.05)}
+.card h2{margin:0 0 10px;font-size:19px;color:var(--ink)}
+.card h3{margin:14px 0 8px;font-size:15px;color:var(--accent-deep)}
+
+.verdict{border-left:5px solid var(--accent);background:#f7fbf9}
+.verdict.tone-warn{border-left-color:var(--warn);background:var(--warn-bg)}
+.verdict.tone-empty{border-left-color:#7a8c86;background:#f4f6f5}
+.verdict.tone-err{border-left-color:var(--danger);background:var(--danger-bg)}
+.verdict-title{font-size:18px;font-weight:800;margin:0 0 12px;line-height:1.4;overflow-wrap:anywhere}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.kpi-label{font-size:12px;color:var(--muted);margin-bottom:2px}
+.kpi-val{font-size:24px;font-weight:800;color:var(--accent-deep);line-height:1.2;word-break:keep-all}
+.kpi-sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+.meter{height:10px;background:#dce7e2;border-radius:999px;overflow:hidden;margin:6px 0 10px}
+.meter i{display:block;height:100%;background:var(--accent);transition:width .2s}
+
+.step-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.step-tab{border:1px solid var(--line);background:#f8fbf9;color:var(--ink);border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;min-width:0}
+.step-tab.active{border-color:var(--accent);background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.step-tab-title{display:block;font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.step-tab-meta{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+
+.meta-bar{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+.meta-field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;min-width:0}
+.meta-field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #b5c7bf;border-radius:8px;font:inherit;font-weight:400;background:#fff;color:var(--ink)}
+
+.checklist{display:flex;flex-direction:column;gap:12px}
+.check-item{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fcfefd;transition:border-color .15s}
+.check-item.filled{border-color:#97c2b7;background:#ffffff}
+.check-item.highlight{border-color:var(--warn);box-shadow:0 0 0 2px rgba(158,78,28,.16)}
+.check-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.check-left{display:flex;align-items:center;gap:8px;min-width:0}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.badge-done{background:var(--ok-bg);color:var(--ok)}
+.badge-miss{background:var(--warn-bg);color:var(--warn)}
+.badge-core{background:#e5f0ee;color:var(--accent-deep)}
+.check-title{font-weight:700;font-size:15px}
+.check-hint{font-size:12px;color:var(--muted);margin:0 0 6px}
+.check-item textarea{width:100%;min-width:0;min-height:68px;padding:9px 10px;border:1px solid #b5c7bf;border-radius:8px;font:inherit;color:var(--ink);resize:vertical;background:#fff}
+.check-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.char-tip{font-size:12px;color:var(--muted)}
+.char-tip.over{color:var(--danger);font-weight:700}
+
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{border:0;border-radius:9px;padding:9px 14px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button:hover{background:var(--accent-deep)}
+button.sub{background:#e3eee9;color:#1d423a}
+button.sub:hover{background:#d4e5de}
+button.ghost{background:#fff;color:var(--accent-deep);border:1px solid var(--line)}
+button.ghost:hover{background:var(--soft)}
+button.mini{padding:5px 10px;font-size:12px;border-radius:7px}
+button:disabled{opacity:.48;cursor:not-allowed}
+
+.step-nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.status-msg{font-size:13px;color:var(--accent-deep);margin-top:8px;min-height:20px}
+.status-msg.err{color:var(--danger);font-weight:700}
+
+.alert-box{padding:10px 12px;border-radius:10px;background:var(--warn-bg);border:1px solid var(--warn-line);color:#6e3610;font-size:13px;margin:10px 0}
+.alert-box ul{margin:6px 0 0;padding-left:18px}
+
+.brief-box{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f9f7;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:14px;font-size:15px;line-height:1.7}
+.opening-box{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px dashed #8db5aa;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.65}
+
+.sugg-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.sugg-item{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fbfdfc;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.sugg-text{flex:1 1 240px;min-width:0}
+.sugg-title{font-weight:700;font-size:14px;margin:0 0 3px;overflow-wrap:anywhere}
+.sugg-desc{font-size:13px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.sugg-btns{display:flex;flex-wrap:wrap;gap:6px}
+
+.boundary-list{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--muted)}
+.boundary-list li{margin:4px 0}
+.hidden{display:none !important}
+.file-input{display:none}
+
+@media (max-width:720px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .meta-bar{grid-template-columns:1fr}
+  .step-tabs{grid-template-columns:1fr}
+}
+@media (max-width:400px){
+  main{padding:14px 10px 32px}
+  .card{padding:14px 12px}
+  .kpi-val{font-size:21px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="kicker">诊室前口述整理清单 · 纯本地离线运行</span>
+    <h1>进诊室先说什么</h1>
+    <p class="lead">进诊室前花两分钟把「何时开始、哪里不舒服、怎么变化、用过什么药、这次想问什么」理清，生成一张能直接照念或带走给医生看的口述卡。</p>
+    <div class="notice">
+      <strong>边界提醒：</strong>默认样例为<strong>虚构示例</strong>，仅演示信息整理。本工具<strong>不做诊断、不判断轻重缓急、不推荐用药、不替代医生问诊</strong>；如遇突发剧痛、呼吸困难、意识异常等紧急情况，请立即急救或直接就医。不要填写身份证号、手机号、姓名等个人隐私。
+    </div>
+  </header>
+
+  <section id="verdict-card" class="card verdict" aria-live="polite">
+    <div id="verdict-out"></div>
+  </section>
+
+  <section class="card">
+    <h2>按三步逐项核对</h2>
+    <div class="meta-bar">
+      <label class="meta-field">卡片标题（可选，最多 60 字）
+        <input id="inp-title" type="text" maxlength="80" placeholder="例如：就诊前叙述卡">
+      </label>
+      <label class="meta-field">口述语速（120–300 字/分钟）
+        <input id="inp-rate" type="number" step="1" value="200">
+      </label>
+      <label class="meta-field">目标口述时长（30–300 秒）
+        <input id="inp-target" type="number" step="1" value="180">
+      </label>
+    </div>
+
+    <div id="step-tabs" class="step-tabs" role="tablist"></div>
+    <div style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="char-tip" id="step-desc">每填完一项立即重算，可分步看也可一键展开全部 8 项。</span>
+      <button type="button" id="btn-toggle-all" class="ghost mini">展开全部 8 项</button>
+    </div>
+
+    <div id="fields" class="checklist"></div>
+
+    <div class="step-nav">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="btn-prev" class="sub">上一步</button>
+        <button type="button" id="btn-next" class="sub">下一步</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="btn-demo" class="ghost">载入虚构示例</button>
+        <button type="button" id="btn-clear" class="ghost">清空重填</button>
+        <button type="button" id="btn-save">保存到本机</button>
+        <button type="button" id="btn-restore" class="sub">读取本机保存</button>
+      </div>
+    </div>
+    <div id="status-msg" class="status-msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>能带进诊室的口述卡</h2>
+    <div id="brief-out"></div>
+  </section>
+
+  <section class="card">
+    <h2>医生可能先追问与可执行补充</h2>
+    <div id="sugg-out"></div>
+  </section>
+
+  <section class="card">
+    <h2>带走卡片或导入备份</h2>
+    <div class="actions">
+      <button type="button" data-kind="csv">下载 CSV</button>
+      <button type="button" data-kind="md">下载 Markdown</button>
+      <button type="button" data-kind="json">下载 JSON 备份</button>
+      <button type="button" data-kind="png">下载 PNG 结果卡</button>
+      <button type="button" id="btn-copy" class="sub">复制纯文本</button>
+      <button type="button" id="btn-import" class="ghost">导入 JSON 备份</button>
+      <input id="file-import" class="file-input" type="file" accept=".json,application/json">
+    </div>
+    <p class="char-tip" style="margin-top:10px">PNG 结果卡尺寸为 1080×1350，适合存在手机相册里进诊室前翻看；导入无效 JSON 会报错并保留你当前填写的内容。</p>
+  </section>
+
+  <section class="card">
+    <h2>口径说明与适用边界</h2>
+    <ul class="boundary-list">
+      <li><strong>信息完整度（0%–100%）</strong>：等于「8 项已填栏位数 ÷ 8 × 100%」取整，仅反映信息有没有写到，<strong>不是病情轻重或医学评分</strong>。</li>
+      <li><strong>核心 4 项</strong>：起病时间、具体部位、具体感觉、这次想解决什么；先说清这 4 项，通常最能帮医生快速进入重点。</li>
+      <li><strong>预计口述秒数</strong>：按「生成叙述卡的非空白字符数 ÷ 口述语速 × 60」向上取整估算，不含医生打断追问、查体、看化验单或停顿时间。</li>
+      <li><strong>本地存储与隐私</strong>：页面纯前端运行，不联网、不上传任何内容；「保存到本机」只写入当前浏览器的 <code>localStorage</code>。若输入中出现疑似手机号或身份证号，仅在本地提醒自行删去。</li>
+      <li><strong>无法处理的情形</strong>：不提供诊断结论、不判断症状原因、不推荐药物或科室、不适合急危重症场景。</li>
+    </ul>
+  </section>
+</main>
+<script>
+/*__CORE_JS__*/
+</script>
+<script>
+/*__UI_JS__*/
+</script>
+</body>
+</html>

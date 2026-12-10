@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">
+  <rect width="1200" height="1200" fill="#f4f7f4"/>
+  <rect x="0" y="0" width="1200" height="390" fill="#154b44"/>
+  <rect x="76" y="76" width="440" height="52" rx="26" fill="#236b61"/>
+  <text x="108" y="111" fill="#d9efe9" font-size="24" font-weight="700" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif">诊室前口述整理清单 · 离线可用</text>
+  <text x="76" y="226" fill="#ffffff" font-size="94" font-weight="800" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif">进诊室先说什么</text>
+  <text x="76" y="298" fill="#d7ece7" font-size="34" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif">三步理清八件事，生成能照念的 60 秒开口提纲</text>
+  <text x="76" y="346" fill="#9bc9be" font-size="24" font-family="PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif">不做医疗诊断 · 仅做就诊前信息整理与追问预演</text>
+
+  <rect x="76" y="440" width="1048" height="680" rx="28" fill="#ffffff" stroke="#cddbd4" stroke-width="3"/>
+
+  <rect x="122" y="492" width="290" height="156" rx="18" fill="#f3f8f6" stroke="#cddbd4" stroke-width="2"/>
+  <text x="150" y="542" fill="#566963" font-size="24" font-family="PingFang SC, sans-serif">默认虚构示例</text>
+  <text x="150" y="610" fill="#154b44" font-size="56" font-weight="800" font-family="PingFang SC, sans-serif">8 / 8 项</text>
+
+  <rect x="444" y="492" width="290" height="156" rx="18" fill="#f3f8f6" stroke="#cddbd4" stroke-width="2"/>
+  <text x="472" y="542" fill="#566963" font-size="24" font-family="PingFang SC, sans-serif">开场核心 4 项</text>
+  <text x="472" y="610" fill="#154b44" font-size="56" font-weight="800" font-family="PingFang SC, sans-serif">约 31 秒</text>
+
+  <rect x="766" y="492" width="312" height="156" rx="18" fill="#f3f8f6" stroke="#cddbd4" stroke-width="2"/>
+  <text x="794" y="542" fill="#566963" font-size="24" font-family="PingFang SC, sans-serif">完整叙述（213 字）</text>
+  <text x="794" y="610" fill="#154b44" font-size="56" font-weight="800" font-family="PingFang SC, sans-serif">约 64 秒</text>
+
+  <rect x="122" y="692" width="956" height="106" rx="16" fill="#ebf7f0" stroke="#a6d6bc" stroke-width="2"/>
+  <text x="156" y="740" fill="#1e6b47" font-size="28" font-weight="700" font-family="PingFang SC, sans-serif">第一步 · 时间与部位：什么时候开始 / 哪里不舒服 / 具体感觉</text>
+  <text x="156" y="778" fill="#466356" font-size="23" font-family="PingFang SC, sans-serif">核心开场信息，先说清这三件事加本次诉求，减少反复打断</text>
+
+  <rect x="122" y="822" width="956" height="106" rx="16" fill="#f7fbf9" stroke="#cddbd4" stroke-width="2"/>
+  <text x="156" y="870" fill="#154b44" font-size="28" font-weight="700" font-family="PingFang SC, sans-serif">第二步 · 变化与影响：加重或缓解规律 / 对睡眠进食日常的影响</text>
+  <text x="156" y="908" fill="#566963" font-size="23" font-family="PingFang SC, sans-serif">缺项自动按顺序提示「医生可能先追问什么」，支持一键补记</text>
+
+  <rect x="122" y="952" width="956" height="106" rx="16" fill="#fdf4eb" stroke="#ecc9a6" stroke-width="2"/>
+  <text x="156" y="1000" fill="#9e4e1c" font-size="28" font-weight="700" font-family="PingFang SC, sans-serif">第三步 · 已做与诉求：用过的药与检查 / 过敏既往 / 这次想解决什么</text>
+  <text x="156" y="1038" fill="#775237" font-size="23" font-family="PingFang SC, sans-serif">支持导出 CSV / Markdown / JSON / 1080×1350 PNG 结果卡并本地保存</text>
+</svg>

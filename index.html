@@ -1,0 +1,1255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>进诊室先说什么</title>
+<style>
+:root{
+  --ink:#1d2b28;
+  --muted:#566963;
+  --paper:#f4f7f4;
+  --card:#ffffff;
+  --soft:#eaf2ee;
+  --accent:#1f685e;
+  --accent-deep:#154b44;
+  --line:#cddbd4;
+  --warn:#9e4e1c;
+  --warn-bg:#fdf4eb;
+  --warn-line:#ecc9a6;
+  --ok:#1e6b47;
+  --ok-bg:#ebf7f0;
+  --danger:#a32929;
+  --danger-bg:#fdf0f0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;overflow-x:hidden}
+main{max-width:920px;margin:0 auto;padding:24px 18px 44px}
+header{margin-bottom:18px}
+.kicker{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--accent-deep);font-size:12px;font-weight:700;letter-spacing:.03em}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.15;margin:10px 0 8px;color:var(--accent-deep);letter-spacing:-.01em}
+.lead{margin:0;font-size:16px;color:#30423d}
+.notice{margin-top:12px;padding:10px 14px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:13px;color:var(--muted)}
+.notice strong{color:var(--ink)}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 4px 16px rgba(21,75,68,.05)}
+.card h2{margin:0 0 10px;font-size:19px;color:var(--ink)}
+.card h3{margin:14px 0 8px;font-size:15px;color:var(--accent-deep)}
+
+.verdict{border-left:5px solid var(--accent);background:#f7fbf9}
+.verdict.tone-warn{border-left-color:var(--warn);background:var(--warn-bg)}
+.verdict.tone-empty{border-left-color:#7a8c86;background:#f4f6f5}
+.verdict.tone-err{border-left-color:var(--danger);background:var(--danger-bg)}
+.verdict-title{font-size:18px;font-weight:800;margin:0 0 12px;line-height:1.4;overflow-wrap:anywhere}
+
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-width:0}
+.kpi-label{font-size:12px;color:var(--muted);margin-bottom:2px}
+.kpi-val{font-size:24px;font-weight:800;color:var(--accent-deep);line-height:1.2;word-break:keep-all}
+.kpi-sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+.meter{height:10px;background:#dce7e2;border-radius:999px;overflow:hidden;margin:6px 0 10px}
+.meter i{display:block;height:100%;background:var(--accent);transition:width .2s}
+
+.step-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.step-tab{border:1px solid var(--line);background:#f8fbf9;color:var(--ink);border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;font:inherit;min-width:0}
+.step-tab.active{border-color:var(--accent);background:var(--soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.step-tab-title{display:block;font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.step-tab-meta{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+
+.meta-bar{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+.meta-field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;min-width:0}
+.meta-field input{width:100%;min-width:0;padding:8px 10px;border:1px solid #b5c7bf;border-radius:8px;font:inherit;font-weight:400;background:#fff;color:var(--ink)}
+
+.checklist{display:flex;flex-direction:column;gap:12px}
+.check-item{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fcfefd;transition:border-color .15s}
+.check-item.filled{border-color:#97c2b7;background:#ffffff}
+.check-item.highlight{border-color:var(--warn);box-shadow:0 0 0 2px rgba(158,78,28,.16)}
+.check-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.check-left{display:flex;align-items:center;gap:8px;min-width:0}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap}
+.badge-done{background:var(--ok-bg);color:var(--ok)}
+.badge-miss{background:var(--warn-bg);color:var(--warn)}
+.badge-core{background:#e5f0ee;color:var(--accent-deep)}
+.check-title{font-weight:700;font-size:15px}
+.check-hint{font-size:12px;color:var(--muted);margin:0 0 6px}
+.check-item textarea{width:100%;min-width:0;min-height:68px;padding:9px 10px;border:1px solid #b5c7bf;border-radius:8px;font:inherit;color:var(--ink);resize:vertical;background:#fff}
+.check-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.char-tip{font-size:12px;color:var(--muted)}
+.char-tip.over{color:var(--danger);font-weight:700}
+
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{border:0;border-radius:9px;padding:9px 14px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button:hover{background:var(--accent-deep)}
+button.sub{background:#e3eee9;color:#1d423a}
+button.sub:hover{background:#d4e5de}
+button.ghost{background:#fff;color:var(--accent-deep);border:1px solid var(--line)}
+button.ghost:hover{background:var(--soft)}
+button.mini{padding:5px 10px;font-size:12px;border-radius:7px}
+button:disabled{opacity:.48;cursor:not-allowed}
+
+.step-nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.status-msg{font-size:13px;color:var(--accent-deep);margin-top:8px;min-height:20px}
+.status-msg.err{color:var(--danger);font-weight:700}
+
+.alert-box{padding:10px 12px;border-radius:10px;background:var(--warn-bg);border:1px solid var(--warn-line);color:#6e3610;font-size:13px;margin:10px 0}
+.alert-box ul{margin:6px 0 0;padding-left:18px}
+
+.brief-box{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f9f7;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:14px;font-size:15px;line-height:1.7}
+.opening-box{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px dashed #8db5aa;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.65}
+
+.sugg-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.sugg-item{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fbfdfc;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.sugg-text{flex:1 1 240px;min-width:0}
+.sugg-title{font-weight:700;font-size:14px;margin:0 0 3px;overflow-wrap:anywhere}
+.sugg-desc{font-size:13px;color:var(--muted);margin:0;overflow-wrap:anywhere}
+.sugg-btns{display:flex;flex-wrap:wrap;gap:6px}
+
+.boundary-list{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--muted)}
+.boundary-list li{margin:4px 0}
+.hidden{display:none !important}
+.file-input{display:none}
+
+@media (max-width:720px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .meta-bar{grid-template-columns:1fr}
+  .step-tabs{grid-template-columns:1fr}
+}
+@media (max-width:400px){
+  main{padding:14px 10px 32px}
+  .card{padding:14px 12px}
+  .kpi-val{font-size:21px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="kicker">诊室前口述整理清单 · 纯本地离线运行</span>
+    <h1>进诊室先说什么</h1>
+    <p class="lead">进诊室前花两分钟把「何时开始、哪里不舒服、怎么变化、用过什么药、这次想问什么」理清，生成一张能直接照念或带走给医生看的口述卡。</p>
+    <div class="notice">
+      <strong>边界提醒：</strong>默认样例为<strong>虚构示例</strong>，仅演示信息整理。本工具<strong>不做诊断、不判断轻重缓急、不推荐用药、不替代医生问诊</strong>；如遇突发剧痛、呼吸困难、意识异常等紧急情况，请立即急救或直接就医。不要填写身份证号、手机号、姓名等个人隐私。
+    </div>
+  </header>
+
+  <section id="verdict-card" class="card verdict" aria-live="polite">
+    <div id="verdict-out"></div>
+  </section>
+
+  <section class="card">
+    <h2>按三步逐项核对</h2>
+    <div class="meta-bar">
+      <label class="meta-field">卡片标题（可选，最多 60 字）
+        <input id="inp-title" type="text" maxlength="80" placeholder="例如：就诊前叙述卡">
+      </label>
+      <label class="meta-field">口述语速（120–300 字/分钟）
+        <input id="inp-rate" type="number" step="1" value="200">
+      </label>
+      <label class="meta-field">目标口述时长（30–300 秒）
+        <input id="inp-target" type="number" step="1" value="180">
+      </label>
+    </div>
+
+    <div id="step-tabs" class="step-tabs" role="tablist"></div>
+    <div style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="char-tip" id="step-desc">每填完一项立即重算，可分步看也可一键展开全部 8 项。</span>
+      <button type="button" id="btn-toggle-all" class="ghost mini">展开全部 8 项</button>
+    </div>
+
+    <div id="fields" class="checklist"></div>
+
+    <div class="step-nav">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="btn-prev" class="sub">上一步</button>
+        <button type="button" id="btn-next" class="sub">下一步</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="btn-demo" class="ghost">载入虚构示例</button>
+        <button type="button" id="btn-clear" class="ghost">清空重填</button>
+        <button type="button" id="btn-save">保存到本机</button>
+        <button type="button" id="btn-restore" class="sub">读取本机保存</button>
+      </div>
+    </div>
+    <div id="status-msg" class="status-msg"></div>
+  </section>
+
+  <section class="card">
+    <h2>能带进诊室的口述卡</h2>
+    <div id="brief-out"></div>
+  </section>
+
+  <section class="card">
+    <h2>医生可能先追问与可执行补充</h2>
+    <div id="sugg-out"></div>
+  </section>
+
+  <section class="card">
+    <h2>带走卡片或导入备份</h2>
+    <div class="actions">
+      <button type="button" data-kind="csv">下载 CSV</button>
+      <button type="button" data-kind="md">下载 Markdown</button>
+      <button type="button" data-kind="json">下载 JSON 备份</button>
+      <button type="button" data-kind="png">下载 PNG 结果卡</button>
+      <button type="button" id="btn-copy" class="sub">复制纯文本</button>
+      <button type="button" id="btn-import" class="ghost">导入 JSON 备份</button>
+      <input id="file-import" class="file-input" type="file" accept=".json,application/json">
+    </div>
+    <p class="char-tip" style="margin-top:10px">PNG 结果卡尺寸为 1080×1350，适合存在手机相册里进诊室前翻看；导入无效 JSON 会报错并保留你当前填写的内容。</p>
+  </section>
+
+  <section class="card">
+    <h2>口径说明与适用边界</h2>
+    <ul class="boundary-list">
+      <li><strong>信息完整度（0%–100%）</strong>：等于「8 项已填栏位数 ÷ 8 × 100%」取整，仅反映信息有没有写到，<strong>不是病情轻重或医学评分</strong>。</li>
+      <li><strong>核心 4 项</strong>：起病时间、具体部位、具体感觉、这次想解决什么；先说清这 4 项，通常最能帮医生快速进入重点。</li>
+      <li><strong>预计口述秒数</strong>：按「生成叙述卡的非空白字符数 ÷ 口述语速 × 60」向上取整估算，不含医生打断追问、查体、看化验单或停顿时间。</li>
+      <li><strong>本地存储与隐私</strong>：页面纯前端运行，不联网、不上传任何内容；「保存到本机」只写入当前浏览器的 <code>localStorage</code>。若输入中出现疑似手机号或身份证号，仅在本地提醒自行删去。</li>
+      <li><strong>无法处理的情形</strong>：不提供诊断结论、不判断症状原因、不推荐药物或科室、不适合急危重症场景。</li>
+    </ul>
+  </section>
+</main>
+<script>
+'use strict';
+
+const MAX_FIELD_LEN = 500;
+const MAX_TITLE_LEN = 60;
+const MIN_RATE = 120;
+const MAX_RATE = 300;
+const DEFAULT_RATE = 200;
+const MIN_TARGET_SEC = 30;
+const MAX_TARGET_SEC = 300;
+const DEFAULT_TARGET_SEC = 180;
+
+const CORE_IDS = ['when', 'where', 'what', 'ask'];
+
+const sections = [
+  {
+    id: 'when',
+    group: 'step1',
+    groupTitle: '第一步：时间与部位',
+    core: true,
+    label: '什么时候开始',
+    shortLabel: '起病时间',
+    hint: '例如：昨晚开始、持续 3 天、断断续续两周',
+    question: '这个情况大概是从哪一天、哪个时段开始的？是一直有还是阵发？',
+    quickNote: '记不清具体几点，大概从最近两天开始'
+  },
+  {
+    id: 'where',
+    group: 'step1',
+    groupTitle: '第一步：时间与部位',
+    core: true,
+    label: '哪里不舒服',
+    shortLabel: '具体部位',
+    hint: '写清部位、左右侧、局部还是大片范围',
+    question: '具体是左侧还是右侧？集中在一点还是连着一片？',
+    quickNote: '说不清准确边界，感觉偏局部'
+  },
+  {
+    id: 'what',
+    group: 'step1',
+    groupTitle: '第一步：时间与部位',
+    core: true,
+    label: '具体感觉',
+    shortLabel: '表现描述',
+    hint: '疼/胀/痒/麻/发紧/发热等，直接用自己的话写',
+    question: '这种不舒服具体是什么感觉？有没有同时伴随别的不适？',
+    quickNote: '说不出医学名称，就是反复发紧不舒服'
+  },
+  {
+    id: 'change',
+    group: 'step2',
+    groupTitle: '第二步：变化与影响',
+    core: false,
+    label: '变化规律',
+    shortLabel: '加重或缓解',
+    hint: '什么时候更明显，做什么动作/冷热/休息会减轻',
+    question: '这几天是越来越重、没变化还是时轻时重？什么情况会诱发或缓解？',
+    quickNote: '目前没摸清规律，暂未观察到明显缓解方式'
+  },
+  {
+    id: 'impact',
+    group: 'step2',
+    groupTitle: '第二步：变化与影响',
+    core: false,
+    label: '影响了什么',
+    shortLabel: '日常影响',
+    hint: '睡眠、进食、走路、说话、上班或学习受到哪些影响',
+    question: '目前对吃饭、睡觉或日常活动有多大影响？',
+    quickNote: '暂未明显影响进食与睡眠'
+  },
+  {
+    id: 'meds',
+    group: 'step3',
+    groupTitle: '第三步：已做与诉求',
+    core: false,
+    label: '已做与已用',
+    shortLabel: '用药与检查',
+    hint: '吃过/涂过什么药（名称与时间）、做过什么检查或化验',
+    question: '来之前自己用过什么药、做过什么检查？用完有没有变化？',
+    quickNote: '本次就诊前未自行用药，也未做过相关检查'
+  },
+  {
+    id: 'allergy',
+    group: 'step3',
+    groupTitle: '第三步：已做与诉求',
+    core: false,
+    label: '过敏与既往',
+    shortLabel: '过敏与背景',
+    hint: '已知药物/食物过敏、基础病、近期手术、孕哺状态等',
+    question: '有没有药物过敏史、长期服用的药或其他既往病史？',
+    quickNote: '目前不知道有药物过敏，无已知慢性基础病'
+  },
+  {
+    id: 'ask',
+    group: 'step3',
+    groupTitle: '第三步：已做与诉求',
+    core: true,
+    label: '这次想解决什么',
+    shortLabel: '就诊诉求',
+    hint: '想请医生重点排查什么、是否需要检查、日常如何观察',
+    question: '今天看诊最想先弄清楚哪一两个问题？',
+    quickNote: '想请医生判断是否需要进一步检查，以及后续观察要点'
+  }
+];
+
+const DEMO_INPUT = {
+  title: '就诊前叙述卡（虚构示例）',
+  speechRate: DEFAULT_RATE,
+  targetSeconds: DEFAULT_TARGET_SEC,
+  when: '昨晚睡前开始，今天上午仍有',
+  where: '右侧喉咙偏上，吞口水时位置较固定',
+  what: '吞咽时短暂刺痛，讲话多了略干，未自行测体温',
+  change: '喝温水后缓解十几分钟，早起和晚上感觉更明显',
+  impact: '昨晚睡得偏浅，今早吃干硬食物变慢',
+  meds: '今天早上喝过温水，未自行服药，未做血常规或咽拭子',
+  allergy: '目前不知道有药物过敏；无已知慢性病，未长期服药',
+  ask: '想请医生现场看一下局部情况，并了解是否需要检查及回家观察要点'
+};
+
+function clean(v) {
+  if (v === null || v === undefined) return '';
+  return String(v).replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+}
+
+function parseIntInRange(raw, name, min, max, fallback) {
+  if (raw === undefined || raw === null || raw === '') return fallback;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || !Number.isInteger(num)) {
+    throw new Error(`${name} 必须是整数`);
+  }
+  if (num < min || num > max) {
+    throw new Error(`${name} 需在 ${min} 到 ${max} 之间`);
+  }
+  return num;
+}
+
+function detectPrivacyHints(values, title) {
+  const hints = [];
+  const phoneRe = /(?:^|\D)(1[3-9]\d{9})(?!\d)/;
+  const idCardRe = /(?:^|\D)([1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx])(?![\dXx])/;
+  const check = (fieldId, label, text) => {
+    if (!text) return;
+    if (phoneRe.test(text)) {
+      hints.push({ fieldId, label, kind: 'phone', message: `「${label}」里包含疑似 11 位手机号，导出或带进诊室前建议删去。` });
+    }
+    if (idCardRe.test(text)) {
+      hints.push({ fieldId, label, kind: 'idcard', message: `「${label}」里包含疑似 18 位身份证号，建议不要填在叙述卡里。` });
+    }
+  };
+  check('title', '卡片标题', title);
+  for (const s of sections) {
+    check(s.id, s.label, values[s.id]);
+  }
+  return hints;
+}
+
+function validateInput(input) {
+  if (input !== undefined && input !== null && (typeof input !== 'object' || Array.isArray(input))) {
+    throw new Error('输入数据必须是对象');
+  }
+  const src = input || {};
+  const title = clean(src.title);
+  if (title.length > MAX_TITLE_LEN) {
+    throw new Error(`卡片标题不能超过 ${MAX_TITLE_LEN} 字`);
+  }
+  const speechRate = parseIntInRange(src.speechRate, '口述语速（字/分钟）', MIN_RATE, MAX_RATE, DEFAULT_RATE);
+  const targetSeconds = parseIntInRange(src.targetSeconds, '目标时长（秒）', MIN_TARGET_SEC, MAX_TARGET_SEC, DEFAULT_TARGET_SEC);
+
+  const values = {};
+  for (const s of sections) {
+    const val = clean(src[s.id]);
+    if (val.length > MAX_FIELD_LEN) {
+      throw new Error(`「${s.label}」超过 ${MAX_FIELD_LEN} 字上限（当前 ${val.length} 字），请精简后再整理`);
+    }
+    values[s.id] = val;
+  }
+  return { title, speechRate, targetSeconds, values };
+}
+
+function brief(input) {
+  const { title, speechRate, targetSeconds, values } = validateInput(input);
+  const presentSections = sections.filter((s) => values[s.id].length > 0);
+  const missingSections = sections.filter((s) => values[s.id].length === 0);
+
+  const present = presentSections.map((s) => s.id);
+  const missing = missingSections.map((s) => s.id);
+  const score = Math.round((present.length / sections.length) * 100);
+
+  const corePresent = CORE_IDS.filter((id) => values[id].length > 0);
+  const coreMissing = CORE_IDS.filter((id) => values[id].length === 0);
+  const coreReady = coreMissing.length === 0;
+
+  const followSections = missingSections.slice(0, 3);
+  const follow = followSections.map((s) => s.label);
+  const followQuestions = followSections.map((s) => ({
+    id: s.id,
+    label: s.label,
+    question: s.question,
+    quickNote: s.quickNote
+  }));
+
+  const text = presentSections.map((s) => `${s.label}：${values[s.id]}`).join('\n');
+  const charCount = text.replace(/\s+/g, '').length;
+  const estSeconds = charCount === 0 ? 0 : Math.ceil((charCount / speechRate) * 60);
+  const overTargetSeconds = Math.max(0, estSeconds - targetSeconds);
+  const withinTarget = estSeconds <= targetSeconds;
+
+  const coreLines = CORE_IDS
+    .filter((id) => values[id].length > 0)
+    .map((id) => {
+      const sec = sections.find((s) => s.id === id);
+      return `${sec.shortLabel}：${values[id]}`;
+    });
+  const openingText = coreLines.join('；');
+  const openingChars = openingText.replace(/\s+/g, '').length;
+  const openingSeconds = openingChars === 0 ? 0 : Math.ceil((openingChars / speechRate) * 60);
+
+  let longestField = null;
+  for (const s of presentSections) {
+    const len = values[s.id].replace(/\s+/g, '').length;
+    if (!longestField || len > longestField.chars) {
+      longestField = { id: s.id, label: s.label, chars: len };
+    }
+  }
+
+  const groupSummary = ['step1', 'step2', 'step3'].map((gid) => {
+    const list = sections.filter((s) => s.group === gid);
+    const done = list.filter((s) => values[s.id].length > 0).length;
+    return {
+      group: gid,
+      title: list[0].groupTitle,
+      done,
+      total: list.length
+    };
+  });
+
+  const privacyHints = detectPrivacyHints(values, title);
+
+  const suggestions = [];
+  if (present.length === 0) {
+    suggestions.push({
+      kind: 'focus',
+      fieldId: 'when',
+      label: '先从「什么时候开始」写第一句',
+      detail: '哪怕只写一两句起病时间和部位，也能快速生成能带进诊室的提纲。'
+    });
+  } else {
+    for (const s of followSections) {
+      suggestions.push({
+        kind: 'quick_fill',
+        fieldId: s.id,
+        quickNote: s.quickNote,
+        label: `补上「${s.label}」或标记为“暂无/不确定”`,
+        detail: s.question
+      });
+    }
+    if (!withinTarget && longestField) {
+      suggestions.push({
+        kind: 'trim_focus',
+        fieldId: longestField.id,
+        label: `预计口述 ${estSeconds} 秒，超出目标 ${overTargetSeconds} 秒`,
+        detail: `最长项是「${longestField.label}」（${longestField.chars} 字），点此跳转精简，或把目标时长放宽到 ${Math.min(MAX_TARGET_SEC, Math.max(targetSeconds, estSeconds))} 秒。`,
+        suggestedTarget: Math.min(MAX_TARGET_SEC, Math.max(targetSeconds, estSeconds))
+      });
+    }
+  }
+
+  let verdictTitle = '';
+  let verdictTone = 'ready';
+  if (present.length === 0) {
+    verdictTitle = '还没填内容，先写清「何时开始、哪里不舒服、具体感觉」';
+    verdictTone = 'empty';
+  } else if (!coreReady) {
+    const names = coreMissing.map((id) => sections.find((s) => s.id === id).label).join('、');
+    verdictTitle = `已填 ${present.length}/8 项，还差核心项：${names}`;
+    verdictTone = 'warn';
+  } else if (!withinTarget) {
+    verdictTitle = `核心 4 项齐备，但全文约 ${estSeconds} 秒，建议先念核心开场（约 ${openingSeconds} 秒）`;
+    verdictTone = 'warn';
+  } else if (missing.length > 0) {
+    verdictTitle = `核心 4 项已齐（约 ${estSeconds} 秒），再补 ${missing.length} 项背景会更省来回追问`;
+    verdictTone = 'ok';
+  } else {
+    verdictTitle = `8 项信息已齐备，预计 ${estSeconds} 秒说完（开场核心约 ${openingSeconds} 秒）`;
+    verdictTone = 'ready';
+  }
+
+  return {
+    title: title || '就诊前叙述卡',
+    speechRate,
+    targetSeconds,
+    values,
+    present,
+    missing,
+    presentCount: present.length,
+    totalCount: sections.length,
+    score,
+    corePresent,
+    coreMissing,
+    coreReady,
+    follow,
+    followQuestions,
+    text,
+    charCount,
+    estSeconds,
+    overTargetSeconds,
+    withinTarget,
+    openingText,
+    openingChars,
+    openingSeconds,
+    longestField,
+    groupSummary,
+    privacyHints,
+    suggestions,
+    verdictTitle,
+    verdictTone,
+    complete: missing.length === 0
+  };
+}
+
+function normalizeImportPayload(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('JSON 备份格式无效：顶层必须是对象');
+  }
+  const source = raw.values && typeof raw.values === 'object' && !Array.isArray(raw.values)
+    ? Object.assign({}, raw.values, {
+        title: raw.title,
+        speechRate: raw.speechRate,
+        targetSeconds: raw.targetSeconds
+      })
+    : raw;
+
+  const hasKnownKey = ['title', 'speechRate', 'targetSeconds', ...sections.map((s) => s.id)]
+    .some((k) => Object.prototype.hasOwnProperty.call(source, k));
+  if (!hasKnownKey) {
+    throw new Error('JSON 备份缺少已知字段，无法导入');
+  }
+  const checked = validateInput(source);
+  return Object.assign(
+    {
+      title: checked.title,
+      speechRate: checked.speechRate,
+      targetSeconds: checked.targetSeconds
+    },
+    checked.values
+  );
+}
+
+const AppCore = {
+  MAX_FIELD_LEN,
+  MAX_TITLE_LEN,
+  MIN_RATE,
+  MAX_RATE,
+  DEFAULT_RATE,
+  MIN_TARGET_SEC,
+  MAX_TARGET_SEC,
+  DEFAULT_TARGET_SEC,
+  CORE_IDS,
+  sections,
+  DEMO_INPUT,
+  clean,
+  validateInput,
+  brief,
+  normalizeImportPayload
+};
+
+if (typeof window !== 'undefined') {
+  window.AppCore = AppCore;
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = AppCore;
+}
+
+</script>
+<script>
+'use strict';
+
+(function () {
+  const Core = window.AppCore;
+  const STORAGE_KEY = 'clinic-brief-v2';
+  const GROUPS = ['step1', 'step2', 'step3'];
+  const $ = (id) => document.getElementById(id);
+
+  let activeGroup = 'step1';
+  let showAllSteps = false;
+  let lastResult = null;
+  let lastError = null;
+  let highlightId = null;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[c]));
+  }
+
+  function setStatus(msg, isErr) {
+    const el = $('status-msg');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'status-msg' + (isErr ? ' err' : '');
+  }
+
+  function readFormState() {
+    const data = {
+      title: $('inp-title').value,
+      speechRate: $('inp-rate').value,
+      targetSeconds: $('inp-target').value
+    };
+    Core.sections.forEach((s) => {
+      const ta = document.querySelector(`textarea[data-id="${s.id}"]`);
+      data[s.id] = ta ? ta.value : '';
+    });
+    return data;
+  }
+
+  function applyFormState(state) {
+    $('inp-title').value = state.title !== undefined ? state.title : '';
+    $('inp-rate').value = state.speechRate !== undefined ? state.speechRate : Core.DEFAULT_RATE;
+    $('inp-target').value = state.targetSeconds !== undefined ? state.targetSeconds : Core.DEFAULT_TARGET_SEC;
+    Core.sections.forEach((s) => {
+      const ta = document.querySelector(`textarea[data-id="${s.id}"]`);
+      if (ta) ta.value = state[s.id] !== undefined ? state[s.id] : '';
+    });
+  }
+
+  function buildFieldsDom() {
+    $('fields').innerHTML = Core.sections.map((s) => {
+      const coreBadge = s.core ? '<span class="badge badge-core">核心项</span>' : '';
+      return `<div class="check-item" data-group="${s.group}" data-card="${s.id}">
+        <div class="check-head">
+          <div class="check-left">
+            <span class="badge badge-miss" data-status="${s.id}">待填写</span>
+            <span class="check-title">${esc(s.label)}</span>
+            ${coreBadge}
+          </div>
+          <button type="button" class="ghost mini" data-quick="${s.id}">填入「暂无/记不清」</button>
+        </div>
+        <p class="check-hint">${esc(s.hint)}</p>
+        <textarea data-id="${s.id}" aria-label="${esc(s.label)}"></textarea>
+        <div class="check-foot">
+          <span class="char-tip" data-count="${s.id}">0 / ${Core.MAX_FIELD_LEN} 字</span>
+          <button type="button" class="ghost mini" data-clear-one="${s.id}">清空此项</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    Core.sections.forEach((s) => {
+      const ta = document.querySelector(`textarea[data-id="${s.id}"]`);
+      ta.addEventListener('input', () => {
+        highlightId = null;
+        recompute();
+      });
+    });
+
+    $('fields').addEventListener('click', (e) => {
+      const qBtn = e.target.closest('[data-quick]');
+      if (qBtn) {
+        const id = qBtn.dataset.quick;
+        const sec = Core.sections.find((x) => x.id === id);
+        const ta = document.querySelector(`textarea[data-id="${id}"]`);
+        if (sec && ta) {
+          ta.value = sec.quickNote;
+          highlightId = id;
+          recompute();
+          setStatus(`已把「${sec.label}」填入占位说明，请按实际情况改写。`, false);
+        }
+        return;
+      }
+      const cBtn = e.target.closest('[data-clear-one]');
+      if (cBtn) {
+        const id = cBtn.dataset.clearOne;
+        const ta = document.querySelector(`textarea[data-id="${id}"]`);
+        if (ta) {
+          ta.value = '';
+          recompute();
+        }
+      }
+    });
+  }
+
+  function updateVisibility() {
+    const cards = document.querySelectorAll('.check-item');
+    cards.forEach((card) => {
+      const visible = showAllSteps || card.dataset.group === activeGroup;
+      card.classList.toggle('hidden', !visible);
+      card.classList.toggle('highlight', highlightId === card.dataset.card);
+    });
+    const idx = GROUPS.indexOf(activeGroup);
+    $('btn-prev').disabled = showAllSteps || idx <= 0;
+    $('btn-next').disabled = showAllSteps || idx >= GROUPS.length - 1;
+    $('btn-toggle-all').textContent = showAllSteps ? '切回分步填写' : '展开全部 8 项';
+  }
+
+  function renderTabs(groupSummary) {
+    const fallback = GROUPS.map((g, i) => {
+      const list = Core.sections.filter((s) => s.group === g);
+      return { group: g, title: list[0].groupTitle, done: 0, total: list.length, idx: i };
+    });
+    const items = groupSummary || fallback;
+    $('step-tabs').innerHTML = items.map((g) => {
+      const isAct = !showAllSteps && activeGroup === g.group;
+      return `<button type="button" role="tab" aria-selected="${isAct}" class="step-tab${isAct ? ' active' : ''}" data-step="${g.group}">
+        <span class="step-tab-title">${esc(g.title)}</span>
+        <span class="step-tab-meta">已填 ${g.done} / ${g.total} 项</span>
+      </button>`;
+    }).join('');
+  }
+
+  function updateFieldBadges(rawState) {
+    Core.sections.forEach((s) => {
+      const val = Core.clean(rawState[s.id]);
+      const card = document.querySelector(`[data-card="${s.id}"]`);
+      const badge = document.querySelector(`[data-status="${s.id}"]`);
+      const countEl = document.querySelector(`[data-count="${s.id}"]`);
+      if (card) card.classList.toggle('filled', val.length > 0);
+      if (badge) {
+        badge.textContent = val.length > 0 ? '已填写' : '待填写';
+        badge.className = 'badge ' + (val.length > 0 ? 'badge-done' : 'badge-miss');
+      }
+      if (countEl) {
+        countEl.textContent = `${val.length} / ${Core.MAX_FIELD_LEN} 字`;
+        countEl.className = 'char-tip' + (val.length > Core.MAX_FIELD_LEN ? ' over' : '');
+      }
+    });
+  }
+
+  function focusField(fieldId) {
+    const sec = Core.sections.find((s) => s.id === fieldId);
+    if (!sec) return;
+    if (!showAllSteps) {
+      activeGroup = sec.group;
+      updateVisibility();
+      renderTabs(lastResult ? lastResult.groupSummary : null);
+    }
+    highlightId = fieldId;
+    updateVisibility();
+    const ta = document.querySelector(`textarea[data-id="${fieldId}"]`);
+    if (ta) {
+      ta.focus();
+      ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  function setExportButtonsEnabled(enabled) {
+    document.querySelectorAll('[data-kind]').forEach((b) => {
+      b.disabled = !enabled;
+    });
+    $('btn-copy').disabled = !enabled;
+  }
+
+  function renderError(err) {
+    const vc = $('verdict-card');
+    vc.className = 'card verdict tone-err';
+    $('verdict-out').innerHTML = `<p class="verdict-title">输入存在问题，暂未生成叙述卡</p>
+      <div class="alert-box">${esc(err.message)}</div>
+      <p class="char-tip">请修正上方标红或越界的输入后，系统会立即重新整理；旧的无效结果已清空，不会用脏数据导出。</p>`;
+    $('brief-out').innerHTML = `<p class="char-tip">修正输入错误后，这里会重新显示可带走的诊室口述卡。</p>`;
+    $('sugg-out').innerHTML = `<p class="char-tip">当前存在输入校验错误，请先修正后再查看追问建议。</p>`;
+    setExportButtonsEnabled(false);
+  }
+
+  function renderResult(r) {
+    const vc = $('verdict-card');
+    vc.className = 'card verdict tone-' + r.verdictTone;
+
+    const privacyHtml = r.privacyHints.length
+      ? `<div class="alert-box"><strong>本地隐私提醒（未自动修改你的文字）：</strong><ul>${r.privacyHints.map((h) => `<li>${esc(h.message)}</li>`).join('')}</ul></div>`
+      : '';
+
+    $('verdict-out').innerHTML = `
+      <p class="verdict-title">${esc(r.verdictTitle)}</p>
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">已填栏位</div>
+          <div class="kpi-val">${r.presentCount} / ${r.totalCount}</div>
+          <div class="kpi-sub">完整度 ${r.score}% · 非医学评分</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">核心 4 项</div>
+          <div class="kpi-val">${r.corePresent.length} / 4</div>
+          <div class="kpi-sub">${r.coreReady ? '开场要点已齐' : '尚缺 ' + r.coreMissing.length + ' 项'}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">预计口述时长</div>
+          <div class="kpi-val">${r.estSeconds} 秒</div>
+          <div class="kpi-sub">${r.withinTarget ? '在 ' + r.targetSeconds + ' 秒目标内' : '超出目标 ' + r.overTargetSeconds + ' 秒'}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">开场核心提纲</div>
+          <div class="kpi-val">${r.openingSeconds} 秒</div>
+          <div class="kpi-sub">${r.charCount} 字 · ${r.speechRate} 字/分</div>
+        </div>
+      </div>
+      <div class="meter"><i style="width:${r.score}%"></i></div>
+      ${privacyHtml}
+    `;
+
+    $('brief-out').innerHTML = `
+      <h3>30–60 秒开口第一段（核心 4 项）</h3>
+      <div class="opening-box">${r.openingText ? esc(r.openingText) : '还没有填写核心 4 项（时间、部位、感觉、想解决什么）。'}</div>
+      <h3>完整诊室叙述卡（${esc(r.title)}）</h3>
+      <div class="brief-box">${r.text ? esc(r.text) : '还没有任何已填内容。请先在上方填写至少一项。'}</div>
+    `;
+
+    const suggHtml = r.suggestions.length
+      ? `<div class="sugg-list">${r.suggestions.map((sg, idx) => {
+          let btns = `<button type="button" class="mini sub" data-act-focus="${esc(sg.fieldId)}">去这一项填写</button>`;
+          if (sg.kind === 'quick_fill') {
+            btns += `<button type="button" class="mini ghost" data-act-fill="${esc(sg.fieldId)}">先记「暂无/记不清」</button>`;
+          } else if (sg.kind === 'trim_focus' && sg.suggestedTarget) {
+            btns += `<button type="button" class="mini ghost" data-act-target="${sg.suggestedTarget}">目标改为 ${sg.suggestedTarget} 秒</button>`;
+          }
+          return `<div class="sugg-item" data-sugg-idx="${idx}">
+            <div class="sugg-text">
+              <p class="sugg-title">${esc(sg.label)}</p>
+              <p class="sugg-desc">${esc(sg.detail)}</p>
+            </div>
+            <div class="sugg-btns">${btns}</div>
+          </div>`;
+        }).join('')}</div>`
+      : `<p class="char-tip">8 个要点均已填写且在 ${r.targetSeconds} 秒目标内。进诊室前可先轻声念一遍「开口第一段」，并核对是否带齐既往检查报告。</p>`;
+
+    $('sugg-out').innerHTML = suggHtml;
+    setExportButtonsEnabled(true);
+  }
+
+  function recompute() {
+    const state = readFormState();
+    updateFieldBadges(state);
+    try {
+      const res = Core.brief(state);
+      lastResult = res;
+      lastError = null;
+      renderTabs(res.groupSummary);
+      updateVisibility();
+      renderResult(res);
+    } catch (err) {
+      lastResult = null;
+      lastError = err;
+      renderTabs(null);
+      updateVisibility();
+      renderError(err);
+    }
+  }
+
+  function wrapLines(ctx, text, maxWidth) {
+    const paragraphs = String(text || '').split('\n');
+    const out = [];
+    for (const para of paragraphs) {
+      if (!para) {
+        out.push('');
+        continue;
+      }
+      let cur = '';
+      for (const ch of Array.from(para)) {
+        const next = cur + ch;
+        if (ctx.measureText(next).width > maxWidth && cur) {
+          out.push(cur);
+          cur = ch;
+        } else {
+          cur = next;
+        }
+      }
+      if (cur) out.push(cur);
+    }
+    return out;
+  }
+
+  function buildPngBlob(payload) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#f4f7f4';
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    ctx.fillStyle = '#154b44';
+    ctx.fillRect(0, 0, 1080, 196);
+
+    ctx.fillStyle = '#bfe0d8';
+    ctx.font = '600 26px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+    ctx.fillText('诊室前口述整理卡 · 仅供信息整理，不做医学诊断', 60, 62);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 54px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+    ctx.fillText('进诊室先说什么', 60, 128);
+
+    ctx.fillStyle = '#e5f2ee';
+    ctx.font = '400 26px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+    const subTitle = `${payload.title}  |  已填 ${payload.presentCount}/8 项（${payload.score}%）  |  约 ${payload.estSeconds} 秒`;
+    const subLines = wrapLines(ctx, subTitle, 960);
+    ctx.fillText(subLines[0] || '', 60, 174);
+
+    // White card body
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(48, 224, 984, 1020);
+    ctx.strokeStyle = '#cddbd4';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(48, 224, 984, 1020);
+
+    let y = 278;
+    const maxY = 1210;
+    ctx.fillStyle = '#1f685e';
+    ctx.font = '700 28px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+    ctx.fillText('逐项整理内容', 80, y);
+    y += 44;
+
+    const entries = Core.sections.filter((s) => payload.values[s.id]);
+    if (entries.length === 0) {
+      ctx.fillStyle = '#566963';
+      ctx.font = '400 28px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+      ctx.fillText('尚未填写任何内容。', 80, y);
+    } else {
+      let truncated = false;
+      for (const s of entries) {
+        if (y > maxY - 60) {
+          truncated = true;
+          break;
+        }
+        ctx.fillStyle = '#154b44';
+        ctx.font = '700 26px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+        ctx.fillText(`■ ${s.label}`, 80, y);
+        y += 36;
+
+        ctx.fillStyle = '#1d2b28';
+        ctx.font = '400 25px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+        const lines = wrapLines(ctx, payload.values[s.id], 910);
+        const allowed = lines.slice(0, 3);
+        if (lines.length > 3) {
+          allowed[2] = allowed[2].slice(0, Math.max(1, allowed[2].length - 1)) + '…';
+        }
+        for (const line of allowed) {
+          if (y > maxY - 30) {
+            truncated = true;
+            break;
+          }
+          ctx.fillText(line, 92, y);
+          y += 34;
+        }
+        y += 14;
+      }
+      if (truncated) {
+        ctx.fillStyle = '#9e4e1c';
+        ctx.font = '600 24px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+        ctx.fillText('（内容较长，完整文本请查看导出的 Markdown 或 CSV）', 80, maxY - 6);
+      }
+    }
+
+    // Footer
+    ctx.fillStyle = '#566963';
+    ctx.font = '400 22px "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+    const foot1 = `语速 ${payload.speechRate} 字/分钟 · 目标 ${payload.targetSeconds} 秒 · 共 ${payload.charCount} 字 · 未填项：${payload.follow.length ? payload.follow.join('、') : '无'}`;
+    ctx.fillText(wrapLines(ctx, foot1, 984)[0] || '', 48, 1286);
+    ctx.fillText('说明：完整度仅表示已填栏位比例，不是病情评分；不替代医生问诊，急症请直接急救。', 48, 1320);
+
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('生成 PNG 失败'));
+      }, 'image/png');
+    });
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function handleDownload(kind) {
+    if (!lastResult) {
+      setStatus('请先修正输入错误再导出。', true);
+      return;
+    }
+    const r = lastResult;
+    if (kind === 'json') {
+      const payload = {
+        version: '1.0.0',
+        app: '进诊室先说什么',
+        title: r.title,
+        speechRate: r.speechRate,
+        targetSeconds: r.targetSeconds,
+        values: r.values,
+        summary: {
+          presentCount: r.presentCount,
+          totalCount: r.totalCount,
+          score: r.score,
+          charCount: r.charCount,
+          estSeconds: r.estSeconds,
+          openingSeconds: r.openingSeconds,
+          follow: r.follow
+        }
+      };
+      triggerBlobDownload(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' }), 'clinic-brief.json');
+      setStatus('已导出 JSON 备份。', false);
+      return;
+    }
+    if (kind === 'csv') {
+      const bom = '\uFEFF';
+      const rows = [
+        ['栏位', '是否核心项', '填写状态', '内容'],
+        ...Core.sections.map((s) => [
+          s.label,
+          s.core ? '是' : '否',
+          r.values[s.id] ? '已填' : '未填',
+          r.values[s.id] || ''
+        ])
+      ];
+      const csv = bom + rows.map((row) => row.map((cell) => '"' + String(cell).replace(/"/g, '""') + '"').join(',')).join('\n');
+      triggerBlobDownload(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'clinic-brief.csv');
+      setStatus('已导出 CSV 清单。', false);
+      return;
+    }
+    if (kind === 'md') {
+      const md = [
+        `# ${r.title}`,
+        '',
+        `- 工具：进诊室先说什么（仅供就诊前口述信息整理，不做医学诊断）`,
+        `- 已填栏位：${r.presentCount}/${r.totalCount}（${r.score}%，非医学评分）`,
+        `- 预计口述时长：约 ${r.estSeconds} 秒（按 ${r.speechRate} 字/分钟估算，目标 ${r.targetSeconds} 秒）`,
+        `- 医生可能先追问：${r.follow.length ? r.follow.join('、') : '8 项均已覆盖'}`,
+        '',
+        '## 开口第一段（核心 4 项）',
+        '',
+        r.openingText || '（尚未填写核心项）',
+        '',
+        '## 完整叙述卡',
+        '',
+        r.text || '（尚未填写内容）',
+        ''
+      ].join('\n');
+      triggerBlobDownload(new Blob([md], { type: 'text/markdown;charset=utf-8' }), 'clinic-brief.md');
+      setStatus('已导出 Markdown 叙述卡。', false);
+      return;
+    }
+    if (kind === 'png') {
+      try {
+        const blob = await buildPngBlob(r);
+        triggerBlobDownload(blob, 'clinic-brief.png');
+        setStatus('已导出 1080×1350 PNG 结果卡。', false);
+      } catch (e) {
+        setStatus(e.message || '导出 PNG 失败', true);
+      }
+    }
+  }
+
+  function bindEvents() {
+    $('inp-title').addEventListener('input', recompute);
+    $('inp-rate').addEventListener('input', recompute);
+    $('inp-target').addEventListener('input', recompute);
+
+    $('step-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-step]');
+      if (!btn) return;
+      showAllSteps = false;
+      activeGroup = btn.dataset.step;
+      highlightId = null;
+      renderTabs(lastResult ? lastResult.groupSummary : null);
+      updateVisibility();
+    });
+
+    $('btn-toggle-all').addEventListener('click', () => {
+      showAllSteps = !showAllSteps;
+      renderTabs(lastResult ? lastResult.groupSummary : null);
+      updateVisibility();
+    });
+
+    $('btn-prev').addEventListener('click', () => {
+      const idx = GROUPS.indexOf(activeGroup);
+      if (idx > 0) {
+        activeGroup = GROUPS[idx - 1];
+        renderTabs(lastResult ? lastResult.groupSummary : null);
+        updateVisibility();
+      }
+    });
+
+    $('btn-next').addEventListener('click', () => {
+      const idx = GROUPS.indexOf(activeGroup);
+      if (idx < GROUPS.length - 1) {
+        activeGroup = GROUPS[idx + 1];
+        renderTabs(lastResult ? lastResult.groupSummary : null);
+        updateVisibility();
+      }
+    });
+
+    $('btn-demo').addEventListener('click', () => {
+      applyFormState(Core.DEMO_INPUT);
+      highlightId = null;
+      recompute();
+      setStatus('已载入虚构示例内容。', false);
+    });
+
+    $('btn-clear').addEventListener('click', () => {
+      applyFormState({
+        title: '',
+        speechRate: Core.DEFAULT_RATE,
+        targetSeconds: Core.DEFAULT_TARGET_SEC
+      });
+      highlightId = null;
+      recompute();
+      setStatus('已清空所有栏位，可从第一步重新填写。', false);
+    });
+
+    $('btn-save').addEventListener('click', () => {
+      if (lastError) {
+        setStatus('当前存在输入错误，请先修正后再保存。', true);
+        return;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(readFormState()));
+        setStatus('已保存到当前浏览器本机存储，刷新或重新打开会自动恢复。', false);
+      } catch (e) {
+        setStatus('本机存储不可用：' + e.message, true);
+      }
+    });
+
+    $('btn-restore').addEventListener('click', () => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          setStatus('本机还没有保存过记录。', true);
+          return;
+        }
+        const parsed = Core.normalizeImportPayload(JSON.parse(raw));
+        applyFormState(parsed);
+        highlightId = null;
+        recompute();
+        setStatus('已读取本机保存的叙述卡。', false);
+      } catch (e) {
+        setStatus('读取本机记录失败：' + e.message, true);
+      }
+    });
+
+    $('sugg-out').addEventListener('click', (e) => {
+      const focusBtn = e.target.closest('[data-act-focus]');
+      if (focusBtn) {
+        focusField(focusBtn.dataset.actFocus);
+        return;
+      }
+      const fillBtn = e.target.closest('[data-act-fill]');
+      if (fillBtn) {
+        const id = fillBtn.dataset.actFill;
+        const sec = Core.sections.find((x) => x.id === id);
+        const ta = document.querySelector(`textarea[data-id="${id}"]`);
+        if (sec && ta) {
+          ta.value = sec.quickNote;
+          recompute();
+          setStatus(`已将「${sec.label}」补入占位说明并重新整理。`, false);
+        }
+        return;
+      }
+      const targetBtn = e.target.closest('[data-act-target]');
+      if (targetBtn) {
+        $('inp-target').value = targetBtn.dataset.actTarget;
+        recompute();
+        setStatus(`已将目标口述时长调整为 ${targetBtn.dataset.actTarget} 秒。`, false);
+      }
+    });
+
+    document.querySelectorAll('[data-kind]').forEach((btn) => {
+      btn.addEventListener('click', () => handleDownload(btn.dataset.kind));
+    });
+
+    $('btn-copy').addEventListener('click', async () => {
+      if (!lastResult || !lastResult.text) {
+        setStatus('当前没有可复制的文本。', true);
+        return;
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(lastResult.text);
+          setStatus('已复制完整叙述卡纯文本。', false);
+        } else {
+          setStatus('当前环境不支持自动剪贴板，请直接选中卡片文字复制或下载 Markdown。', true);
+        }
+      } catch (e) {
+        setStatus('复制失败，请手动选中卡片文字或下载 Markdown。', true);
+      }
+    });
+
+    $('btn-import').addEventListener('click', () => {
+      $('file-import').value = '';
+      $('file-import').click();
+    });
+
+    $('file-import').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = Core.normalizeImportPayload(JSON.parse(String(reader.result || '')));
+          applyFormState(parsed);
+          highlightId = null;
+          recompute();
+          setStatus(`已导入备份文件「${file.name}」。`, false);
+        } catch (err) {
+          setStatus('导入失败（已保留你当前内容）：' + err.message, true);
+        }
+      };
+      reader.onerror = () => setStatus('读取文件失败，请重试。', true);
+      reader.readAsText(file, 'utf-8');
+    });
+  }
+
+  function init() {
+    buildFieldsDom();
+    bindEvents();
+    let loaded = false;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = Core.normalizeImportPayload(JSON.parse(saved));
+        applyFormState(parsed);
+        loaded = true;
+      }
+    } catch (e) {
+      // ignore corrupted localStorage and fall back to demo
+    }
+    if (!loaded) {
+      applyFormState(Core.DEMO_INPUT);
+    }
+    recompute();
+    if (loaded) {
+      setStatus('已自动恢复上次保存在本机的内容。', false);
+    }
+  }
+
+  init();
+})();
+
+</script>
+</body>
+</html>
